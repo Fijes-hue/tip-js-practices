@@ -91,6 +91,60 @@ npm run dev
 
 В `practice-08/.env`: `VITE_API_URL=http://127.0.0.1:5505/api`.
 
+## Генерация SQL для списка незавершённых задач
+
+Функция из [`src/query-builders.js`](src/query-builders.js) добавляет условия только для переданных фильтров. Значения передаются отдельно от текста SQL. При `{ completed: false }` строится условие `completed = $1` с параметрами `[false]`.
+
+```js
+export function buildListTasksQuery({ completed = null, priority = null, categoryId = null, q = '' } = {}) {
+  const conditions = [];
+  const values = [];
+
+  if (completed !== null) {
+    values.push(completed);
+    conditions.push(`completed = $${values.length}`);
+  }
+  if (priority !== null) {
+    values.push(priority);
+    conditions.push(`priority = $${values.length}`);
+  }
+  if (categoryId !== null) {
+    values.push(categoryId);
+    conditions.push(`category_id = $${values.length}`);
+  }
+  if (q) {
+    values.push(`%${escapeLikePattern(q)}%`);
+    conditions.push(`title ILIKE $${values.length} ESCAPE '\\'`);
+  }
+
+  let text = `SELECT ${taskColumns} FROM public.tasks`;
+  if (conditions.length > 0) {
+    text += ` WHERE ${conditions.join(' AND ')}`;
+  }
+  text += ` ORDER BY id`;
+
+  return { text, values };
+}
+```
+
+При настроенном `.env` запустите сервер из каталога `practice-12` в первом терминале.
+
+```bash
+DEBUG_SQL=true npm start
+```
+
+Во втором терминале отправьте HTTP-запрос. Если в `.env` указан другой `API_PORT`, замените `5505`.
+
+```bash
+curl -fsS 'http://127.0.0.1:5505/api/tasks?completed=false'
+```
+
+Маршрут вызывает `store.listTasks`, а хранилище передаёт собранный запрос в `pool.query`. Консоль сервера показывает SQL, параметры и число полученных от PostgreSQL строк. При проверке база вернула 7 задач с идентификаторами `4, 7, 13, 19, 22, 28, 34`, каждая с `completed: false`.
+
+![Консоль сервера после запроса списка незавершённых задач](sql-query-log.png)
+
+Для проверки без HTTP-сервера выполните `npm run debug:query` в `practice-12`. Пример передаёт ровно `{ completed: false }` в `store.listTasks` и выводит таблицу строк, полученных из PostgreSQL.
+
 ## Проверки
 
 Зафиксировать фактические результаты выполнения (не подставлять ожидаемые значения):

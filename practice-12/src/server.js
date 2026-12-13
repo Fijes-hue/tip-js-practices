@@ -15,7 +15,7 @@ async function shutdown(signal) {
 try {
   const config = readConfig();
   pool = createPool(config.connectionString);
-  const store = createPostgresStore(pool);
+  const store = createPostgresStore(pool, { debugSql: config.debugSql });
   await store.ping();
   server = createApp({ store, enableDebugReset: config.enableDebugReset }).listen(
     config.port,

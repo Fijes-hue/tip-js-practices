@@ -21,5 +21,6 @@ export function readConfig(env = process.env) {
     port: parsePort(env.API_PORT ?? '5505'),
     connectionString,
     enableDebugReset: parseBoolean(env.ENABLE_DEBUG_RESET, 'ENABLE_DEBUG_RESET'),
+    debugSql: parseBoolean(env.DEBUG_SQL, 'DEBUG_SQL'),
   };
 }

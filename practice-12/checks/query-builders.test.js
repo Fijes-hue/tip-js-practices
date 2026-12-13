@@ -35,6 +35,12 @@ test('все фильтры используют последовательны�
   assert.match(sql, /ORDER BY id$/i);
 });
 
+test('частичный фильтр completed: false добавляет только одно условие', () => {
+  const query = buildListTasksQuery({ completed: false });
+  assert.deepEqual(query.values, [false]);
+  assert.match(compact(query.text), /FROM public\.tasks WHERE completed = \$1 ORDER BY id$/);
+});
+
 test('один фильтр q начинается с $1', () => {
   const query = buildListTasksQuery({ ...empty, q: 'api' });
   assert.deepEqual(query.values, ['%api%']);

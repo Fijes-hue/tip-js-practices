@@ -1,9 +1,6 @@
-import { notImplemented } from './errors.js';
 import { buildListTasksQuery, buildUpdateTaskQuery, taskColumns } from './query-builders.js';
 
-const noFilters = { completed: null, priority: null, categoryId: null, q: '' };
-
-export function createPostgresStore(pool) {
+export function createPostgresStore(pool, { debugSql = false } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('Требуется пул PostgreSQL.');
 
   return {
@@ -17,9 +14,14 @@ export function createPostgresStore(pool) {
       return result.rows;
     },
 
-    async listTasks(filters = noFilters) {
+    async listTasks(filters) {
       const query = buildListTasksQuery(filters);
+      if (debugSql) {
+        console.log('[listTasks] SQL:', query.text);
+        console.log('[listTasks] Параметры:', JSON.stringify(query.values));
+      }
       const result = await pool.query(query);
+      if (debugSql) console.log('[listTasks] Строк получено из PostgreSQL:', result.rowCount);
       return result.rows;
     },
 

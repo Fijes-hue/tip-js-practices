@@ -1,14 +1,14 @@
-import { buildListTasksQuery } from "../src/query-builders.js";
+import { readConfig } from "../src/config.js";
+import { createPool } from "../src/db.js";
+import { createPostgresStore } from "../src/store.js";
 
-const filters = {
-  completed: false,
-  priority: null,
-  categoryId: null,
-  q: "",
-};
+const pool = createPool(readConfig().connectionString);
+const store = createPostgresStore(pool, { debugSql: true });
 
-const query = buildListTasksQuery(filters);
-
-console.log("Фильтры", filters);
-console.log("SQL:", query.text);
-console.log("Параметры:", query.values);
+try {
+  const filters = { completed: false };
+  console.log("Фильтр:", filters);
+  console.table(await store.listTasks(filters));
+} finally {
+  await pool.end();
+}
